@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Code Review Studio：四个 AI Agent 协作完成代码生成、审查与自动修复。"
+    />
+    <title>Code Review Studio · AI 多 Agent 代码审查</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="ambient ambient-one" aria-hidden="true"></div>
+    <div class="ambient ambient-two" aria-hidden="true"></div>
+    <div class="grid-overlay" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Code Review Studio 首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" role="img">
+            <defs>
+              <linearGradient id="brandGradient" x1="6" y1="4" x2="34" y2="36" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#5d82f4" />
+                <stop offset="1" stop-color="#9a63e8" />
+              </linearGradient>
+            </defs>
+            <path d="M20 3.5 34 11.8v16.4L20 36.5 6 28.2V11.8L20 3.5Z" />
+            <path d="m14.5 16.1-5.2 4.1 5.2 4.1M25.5 16.1l5.2 4.1-5.2 4.1M22.5 12.7l-5 15" />
+          </svg>
+        </span>
+        <span>
+          <strong>Code Review</strong>
+          <small>STUDIO</small>
+        </span>
+      </a>
+
+      <nav class="top-nav" aria-label="主导航">
+        <a href="#studio">开始审查</a>
+        <a href="#how-it-works">工作方式</a>
+        <a href="#history">运行历史</a>
+      </nav>
+
+      <div class="server-status is-loading" id="serverStatus" aria-live="polite">
+        <span class="status-dot"></span>
+        <span id="serverStatusText">正在连接服务</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">
+            <span>AI</span>
+            MULTI-AGENT CODE REVIEW
+          </p>
+          <h1>
+            让代码在交付前，
+            <span>多一次聪明审查。</span>
+          </h1>
+          <p class="hero-lead">
+            描述你要实现的功能，四个 AI Agent 会自动完成编码、并行审查与测试、修复。
+            每一处问题都有定位、严重度和可执行的修改建议。
+          </p>
+          <div class="hero-points" aria-label="产品能力">
+            <span>
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="m5 10.2 3 3 7-7" />
+              </svg>
+              结构化问题清单
+            </span>
+            <span>
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="m5 10.2 3 3 7-7" />
+              </svg>
+              问题自动回流修复
+            </span>
+            <span>
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="m5 10.2 3 3 7-7" />
+              </svg>
+              实时流程与版本对比
+            </span>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="orbit orbit-large"></div>
+          <div class="orbit orbit-small"></div>
+          <div class="visual-card">
+            <div class="visual-card-top">
+              <span class="mini-mark">CR</span>
+              <span class="live-label"><i></i> QUALITY LOOP</span>
+            </div>
+            <div class="visual-score">
+              <span>AI Review</span>
+              <strong>4<span>×</span></strong>
+              <small>AGENT COLLABORATION</small>
+            </div>
+            <div class="mini-flow">
+              <span class="mini-flow-node is-active">CODE</span>
+              <i></i>
+              <span class="mini-flow-node">REVIEW + TEST</span>
+              <i></i>
+              <span class="mini-flow-node">FIX</span>
+            </div>
+          </div>
+          <div class="floating-chip chip-bug">
+            <span class="chip-icon">!</span>
+            <span><small>BUG SCAN</small><strong>边界风险已定位</strong></span>
+          </div>
+          <div class="floating-chip chip-fix">
+            <span class="chip-icon">↗</span>
+            <span><small>AUTO FIX</small><strong>建议已应用</strong></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="studio" id="studio">
+        <form class="composer panel" id="requirementForm">
+          <div class="composer-heading">
+            <div>
+              <p class="section-kicker">01 / DESCRIBE</p>
+              <h2>今天想构建什么？</h2>
+            </div>
+            <span class="runtime-badge">
+              <span class="pulse-dot"></span>
+              JavaScript · Node.js
+            </span>
+          </div>
+
+          <label class="input-label" for="requirement">
+            <span>需求描述</span>
+            <span>越具体，生成和审查结果越准确</span>
+          </label>
+          <div class="text-field">
+            <textarea
+              id="requirement"
+              name="requirement"
+              rows="8"
+              minlength="8"
+              maxlength="12000"
+              placeholder="例如：实现一个任务管理模块，支持添加、完成和按状态筛选任务；输入必须校验，非法参数抛出明确错误……"
+              required
+            ></textarea>
+            <div class="field-footer">
+              <span id="charCount">0 / 12000</span>
+              <span><kbd>⌘</kbd> + <kbd>Enter</kbd> 开始</span>
+            </div>
+          </div>
+
+          <div class="prompt-library">
+            <span>快速开始</span>
+            <button
+              type="button"
+              class="prompt-chip"
+              data-prompt="实现一个任务管理模块，支持添加任务、完成任务和按状态筛选任务。标题不能为空，任务 ID 必须唯一，非法参数需要抛出清楚的错误。代码使用 Node.js ESM，并提供完整导出。"
+            >
+              任务管理模块
+            </button>
+            <button
+              type="button"
+              class="prompt-chip"
+              data-prompt="实现一个用户邮箱校验与规范化函数。去除首尾空格并转小写，校验常见邮箱格式；输入不是字符串或格式错误时抛出 TypeError，返回规范化后的邮箱。代码使用 Node.js ESM。"
+            >
+              邮箱校验函数
+            </button>
+            <button
+              type="button"
+              class="prompt-chip"
+              data-prompt="实现一个分页工具函数 paginate(items, page, pageSize)。要求校验数组和分页参数，返回当前页数据、总页数、总数、是否有上一页和下一页；页码从 1 开始，超过总页数时返回空列表。只有上一页实际存在时 hasPrev 才为 true，空数组的 hasPrev 和 hasNext 均为 false。代码使用 Node.js ESM。"
+            >
+              分页工具
+            </button>
+          </div>
+
+          <div class="composer-actions">
+            <p>
+              你的 API Key 只保存在服务端，<strong>不会发送到浏览器</strong>。
+            </p>
+            <button class="primary-button" id="runButton" type="submit">
+              <span class="button-spark" aria-hidden="true">✦</span>
+              <span id="runButtonText">启动多 Agent 审查</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12h14M14 7l5 5-5 5" />
+              </svg>
+            </button>
+          </div>
+        </form>
+
+        <aside class="guide-card panel">
+          <div class="guide-heading">
+            <span class="guide-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
+                <circle cx="12" cy="12" r="3.5" />
+              </svg>
+            </span>
+            <div>
+              <p class="section-kicker">QUICK GUIDE</p>
+              <h2>第一次使用？</h2>
+            </div>
+          </div>
+          <p class="guide-intro">
+            不需要写 Prompt。用自然语言说明功能、输入输出和异常要求，剩下的交给 Agent 团队。
+          </p>
+          <ol class="guide-steps">
+            <li>
+              <span>01</span>
+              <div>
+                <strong>描述需求</strong>
+                <p>写清核心行为、边界条件和希望暴露的接口。</p>
+              </div>
+            </li>
+            <li>
+              <span>02</span>
+              <div>
+                <strong>并行检查</strong>
+                <p>Reviewer 审查代码，Tester 同时运行测试。</p>
+              </div>
+            </li>
+            <li>
+              <span>03</span>
+              <div>
+                <strong>迭代修复</strong>
+                <p>有问题就修复，再审查，直到通过或达到上限。</p>
+              </div>
+            </li>
+          </ol>
+          <div class="guide-note">
+            <span>i</span>
+            <p>测试支持无外部依赖的同步 JavaScript ESM。一次运行通常需要 30–120 秒。</p>
+          </div>
+        </aside>
+      </section>
+
+      <section class="run-panel panel" id="runPanel" hidden aria-live="polite">
+        <div class="run-heading">
+          <div>
+            <p class="section-kicker">02 / AGENT WORKFLOW</p>
+            <h2>运行进度</h2>
+          </div>
+          <div class="run-meta">
+            <span id="modelBadge">AI Agent</span>
+            <span id="durationBadge">00:00</span>
+          </div>
+        </div>
+
+        <div class="pipeline" aria-label="Agent 执行进度">
+          <div class="agent-stage" data-agent="coder">
+            <span class="stage-orb">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m8.5 8-4.5 4 4.5 4M15.5 8l4.5 4-4.5 4M13.5 5l-3 14" />
+              </svg>
+            </span>
+            <span class="stage-copy">
+              <small>AGENT 01</small>
+              <strong>Coder</strong>
+              <em data-stage-status>等待开始</em>
+            </span>
+          </div>
+          <span class="stage-connector" aria-hidden="true"></span>
+          <div class="fork"><div class="agent-stage" data-agent="reviewer">
+            <span class="stage-orb">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="5.5" />
+                <path d="m15 15 4.5 4.5M8 10.5l1.8 1.8 3.4-3.5" />
+              </svg>
+            </span>
+            <span class="stage-copy">
+              <small>AGENT 02</small>
+              <strong>Reviewer</strong>
+              <em data-stage-status>等待开始</em>
+            </span>
+          </div>
+          <div class="agent-stage" data-agent="tester">
+            <span class="stage-orb">✓</span>
+            <span class="stage-copy"><small>AGENT 03</small><strong>Tester</strong><em data-stage-status>等待开始</em></span>
+          </div></div>
+          <span class="stage-connector" aria-hidden="true"></span>
+          <div class="agent-stage" data-agent="fixer">
+            <span class="stage-orb">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m14.5 5.5 4 4M4 20l4.5-1 10-10a2.8 2.8 0 0 0-4-4l-10 10L4 20Z" />
+              </svg>
+            </span>
+            <span class="stage-copy">
+              <small>AGENT 04</small>
+              <strong>Fixer</strong>
+              <em data-stage-status>按需启动</em>
+            </span>
+          </div>
+        </div>
+
+        <div id="route" aria-label="实际流转路径"></div>
+        <div class="live-status">
+          <span class="live-spinner" aria-hidden="true"></span>
+          <div>
+            <strong id="liveStatusTitle">正在启动 Agent 团队</strong>
+            <p id="liveStatusText">正在连接模型并初始化审查工作流…</p>
+          </div>
+          <span class="iteration-badge" id="iterationBadge">第 0 轮</span>
+        </div>
+
+        <div id="testResults"></div>
+        <div class="result-grid">
+          <article class="code-panel">
+            <header class="panel-toolbar">
+              <div class="file-title">
+                <span class="file-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span id="codeFilename">generated.js</span>
+                <span class="code-language">JavaScript</span>
+              </div>
+              <div class="toolbar-actions">
+                <button type="button" id="copyCodeButton" disabled>
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <rect x="6" y="6" width="10" height="10" rx="2" />
+                    <path d="M4 13H3.5A1.5 1.5 0 0 1 2 11.5v-8A1.5 1.5 0 0 1 3.5 2h8A1.5 1.5 0 0 1 13 3.5V4" />
+                  </svg>
+                  复制
+                </button>
+                <button type="button" id="downloadCodeButton" disabled>
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M10 2v10M6 8l4 4 4-4M3 16h14" />
+                  </svg>
+                  下载
+                </button>
+              </div>
+            </header>
+            <div class="code-empty" id="codeEmpty">
+              <span class="empty-glyph">&lt;/&gt;</span>
+              <p>代码生成后会实时显示在这里</p>
+            </div>
+            <pre class="code-view" id="codeView" hidden><code id="codeContent"></code></pre>
+          </article>
+
+          <article class="review-panel">
+            <header class="review-header">
+              <div>
+                <p class="section-kicker">REVIEW REPORT</p>
+                <h3>审查报告</h3>
+              </div>
+              <span class="review-count" id="issueCount">等待中</span>
+            </header>
+            <div class="review-empty" id="reviewEmpty">
+              <span class="radar-icon" aria-hidden="true">
+                <i></i><i></i><i></i>
+              </span>
+              <strong>Reviewer 正在准备</strong>
+              <p>代码生成后，将开始检查正确性、边界条件与可维护性。</p>
+            </div>
+            <div class="review-content" id="reviewContent" hidden>
+              <div class="review-summary">
+                <span class="quote-mark">“</span>
+                <p id="reviewSummary"></p>
+              </div>
+              <div class="severity-stats" id="severityStats"></div>
+              <div class="issue-list" id="issueList"></div>
+            </div>
+          </article>
+        </div>
+
+        <footer class="run-footer">
+          <div class="run-result" id="runResult">
+            <span class="result-icon" aria-hidden="true"></span>
+            <span id="runResultText">Agent 团队正在协作…</span>
+          </div>
+          <button class="secondary-button" id="newRunButton" type="button">
+            发起新一轮审查
+          </button>
+        </footer>
+      </section>
+
+      <section class="panel archive" id="history">
+        <p class="section-kicker">03 / HISTORY</p>
+        <div class="arch-row"><h2>运行历史与版本对比</h2><button class="secondary-button" id="clearHistory">清空历史</button></div>
+        <p id="storageNote">仅在当前浏览器保留最近 10 次运行的需求、代码和报告。请勿输入密钥。</p>
+        <div id="records" hidden>
+          <select id="runSelect" aria-label="选择历史运行"></select>
+          <p id="pastRequirement"></p>
+          <div class="arch-row">
+            <label>从 <select id="before" aria-label="对比起点"></select></label>
+            <span>→</span>
+            <label>到 <select id="after" aria-label="对比终点"></select></label>
+            <strong id="stats"></strong>
+          </div>
+          <p id="pastSummary"></p>
+          <details id="pastDetails"><summary>查看本版问题与测试断言</summary><div id="pastChecks"></div></details>
+          <pre id="changes" tabindex="0" aria-label="代码差异"></pre>
+        </div>
+        <p id="noRuns">首次运行后可在这里查看每一版代码。</p>
+      </section>
+      <section class="how-it-works" id="how-it-works">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">HOW IT WORKS</p>
+            <h2>四个 Agent 如何协作</h2>
+          </div>
+          <p>每个 Agent 只做一件事，通过共享状态和消息总线协作。</p>
+        </div>
+
+        <div class="workflow-cards">
+          <article class="workflow-card">
+            <span class="workflow-number">01</span>
+            <div class="workflow-icon icon-blue">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m8.5 8-4.5 4 4.5 4M15.5 8l4.5 4-4.5 4M13.5 5l-3 14" />
+              </svg>
+            </div>
+            <h3>Coder 生成代码</h3>
+            <p>把自然语言需求转换成完整、可运行的 JavaScript 模块，主动处理常见边界条件。</p>
+            <span class="workflow-tag">IMPLEMENT</span>
+          </article>
+          <article class="workflow-card featured">
+            <span class="workflow-number">02</span>
+            <div class="workflow-icon icon-purple">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="5.5" />
+                <path d="m15 15 4.5 4.5M8 10.5l1.8 1.8 3.4-3.5" />
+              </svg>
+            </div>
+            <h3>Reviewer 深度审查</h3>
+            <p>定位 Bug、健壮性问题和安全风险，输出按严重程度分级的结构化清单。</p>
+            <span class="workflow-tag">REVIEW</span>
+          </article>
+          <article class="workflow-card">
+            <span class="workflow-number">03</span>
+            <div class="workflow-icon icon-blue">✓</div>
+            <h3>Tester 运行测试</h3>
+            <p>根据需求生成断言，在独立环境中执行。修复后复用原用例，检查结果是否改善。</p>
+            <span class="workflow-tag">TEST</span>
+          </article>
+          <article class="workflow-card">
+            <span class="workflow-number">04</span>
+            <div class="workflow-icon icon-violet">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m14.5 5.5 4 4M4 20l4.5-1 10-10a2.8 2.8 0 0 0-4-4l-10 10L4 20Z" />
+              </svg>
+            </div>
+            <h3>Fixer 精准修复</h3>
+            <p>逐条处理审查建议，保留正确的公开接口，修复后自动回流复检。</p>
+            <span class="workflow-tag">IMPROVE</span>
+          </article>
+        </div>
+      </section>
+
+      <section class="tips-section" id="tips">
+        <div class="tips-copy">
+          <p class="section-kicker">BETTER RESULTS</p>
+          <h2>写出更好的需求，<br />得到更可靠的审查。</h2>
+          <p>Agent 不会猜测没有写明的业务规则。明确输入、输出和异常行为，能显著减少无效迭代。</p>
+        </div>
+        <div class="tip-list">
+          <div class="tip-item">
+            <span>01</span>
+            <div>
+              <strong>定义输入与输出</strong>
+              <p>说明参数类型、返回结构和你希望导出的函数名。</p>
+            </div>
+          </div>
+          <div class="tip-item">
+            <span>02</span>
+            <div>
+              <strong>列出关键边界</strong>
+              <p>写清空值、越界、重复数据和非法参数应该如何处理。</p>
+            </div>
+          </div>
+          <div class="tip-item">
+            <span>03</span>
+            <div>
+              <strong>别混入多个目标</strong>
+              <p>一次聚焦一个模块，最终代码更容易验证和复用。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>Code Review Studio</span>
+      <span>Multi-agent workflow · JavaScript ESM</span>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="/diff.js"></script>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

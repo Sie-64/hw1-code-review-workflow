@@ -1,0 +1,10 @@
+node_modules/
+.env
+*.log
+logs/
+.DS_Store
+
+# 提交/分发压缩包不进入 Git 仓库
+*.zip
+*.rar
+*.7z
